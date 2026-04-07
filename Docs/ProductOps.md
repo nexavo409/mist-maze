@@ -6,13 +6,15 @@ This project includes a GitHub Actions workflow:
 
 - `.github/workflows/unity-ci.yml`
 
-The workflow runs:
+The workflow runs two paths:
 
-1. Smoke validation (scene/required references/missing scripts)
-2. Windows build (`StandaloneWindows64`)
-3. Artifact upload (`Builds/Windows`)
+1. `push` / `pull_request`: C# validation only (`dotnet build` for runtime/editor assemblies)
+2. Manual (`workflow_dispatch` with `run_unity_build=true`):
+   - Unity smoke validation (scene/required references/missing scripts)
+   - Windows build (`StandaloneWindows64`)
+   - Artifact upload (`Builds/Windows`)
 
-Smoke/build entry point:
+Unity smoke/build entry point:
 
 - `CIBuildRunner.BuildWindows64WithSmoke()`
 - File: `Assets/Editor/CIBuildRunner.cs`
@@ -34,6 +36,11 @@ Set these in GitHub repo settings:
 - `UNITY_PASSWORD`
 
 Without these, Unity build in CI cannot run.
+
+Note:
+
+- C# validation path does not require Unity secrets.
+- Unity manual build path requires all Unity secrets.
 
 ## 3) Reliability metrics (Crash/Error rate)
 

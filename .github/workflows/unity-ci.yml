@@ -5,13 +5,42 @@ on:
     branches: [main, master]
   pull_request:
   workflow_dispatch:
+    inputs:
+      run_unity_build:
+        description: "Run Unity smoke+build job (requires UNITY_* secrets and compatible GameCI image)"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
 
 jobs:
-  smoke_and_build_windows:
-    name: Smoke + Build (Windows64)
+  csharp_validation:
+    name: C# Validation
     runs-on: ubuntu-latest
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build Runtime Assembly
+        run: dotnet build Assembly-CSharp.csproj --configuration Release
+
+      - name: Build Editor Assembly
+        run: dotnet build Assembly-CSharp-Editor.csproj --configuration Release
+
+  smoke_and_build_windows:
+    name: Smoke + Build (Windows64 / Manual)
+    needs: csharp_validation
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.run_unity_build == 'true'
+    runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
@@ -39,7 +68,6 @@ jobs:
         with:
           targetPlatform: StandaloneWindows64
           unityVersion: auto
-          customImage: unityci/editor:ubuntu-6000.3.11f1-windows-mono-3
           projectPath: .
           buildMethod: CIBuildRunner.BuildWindows64WithSmoke
           customParameters: -buildOutput Builds/Windows/MistMaze.exe
