@@ -39,6 +39,7 @@ jobs:
         with:
           targetPlatform: StandaloneWindows64
           unityVersion: auto
+          customImage: unityci/editor:ubuntu-6000.3.11f1-windows-mono-3
           projectPath: .
           buildMethod: CIBuildRunner.BuildWindows64WithSmoke
           customParameters: -buildOutput Builds/Windows/MistMaze.exe
