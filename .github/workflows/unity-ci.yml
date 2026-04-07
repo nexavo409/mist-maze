@@ -106,7 +106,8 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           targetPlatform: StandaloneWindows64
-          unityVersion: auto
+          unityVersion: 6000.3.10f1
+          containerRegistryImageVersion: 3.2.1
           projectPath: .
           buildMethod: CIBuildRunner.BuildWindows64WithSmoke
           customParameters: -buildOutput Builds/Windows/MistMaze.exe
