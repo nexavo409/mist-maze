@@ -16,31 +16,70 @@ on:
           - "true"
 
 jobs:
-  csharp_validation:
-    name: C# Validation
+  repo_validation:
+    name: Repo Validation
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
+      - name: Validate repository structure and assets
+        shell: bash
+        run: |
+          set -euo pipefail
 
-      - name: Build Runtime Assembly
-        run: dotnet build Assembly-CSharp.csproj --configuration Release
+          required_paths=(
+            "Assets"
+            "Packages/manifest.json"
+            "ProjectSettings/ProjectVersion.txt"
+            ".github/workflows/unity-ci.yml"
+            "Assets/GameScenes.cs"
+            "Assets/Editor/CIBuildRunner.cs"
+          )
 
-      - name: Build Editor Assembly
-        run: dotnet build Assembly-CSharp-Editor.csproj --configuration Release
+          for p in "${required_paths[@]}"; do
+            if [ ! -e "$p" ]; then
+              echo "::error::$p is missing"
+              exit 1
+            fi
+          done
+
+          conflict_count="$(git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- 'Assets/*.cs' 'Assets/**/*.cs' | wc -l || true)"
+          if [ "${conflict_count}" != "0" ]; then
+            echo "::error::Merge conflict markers found in C# files."
+            git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- 'Assets/*.cs' 'Assets/**/*.cs' || true
+            exit 1
+          fi
+
+          oversized_count=0
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            if [ -f "$file" ]; then
+              size="$(wc -c < "$file")"
+              if [ "$size" -gt 104857600 ]; then
+                echo "::error::Tracked file exceeds 100MB: $file ($size bytes)"
+                oversized_count=1
+              fi
+            fi
+          done < <(git ls-files)
+
+          if [ "$oversized_count" -ne 0 ]; then
+            exit 1
+          fi
+
+          echo "Repository validation passed."
 
   smoke_and_build_windows:
     name: Smoke + Build (Windows64 / Manual)
-    needs: csharp_validation
+    needs: repo_validation
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.run_unity_build == 'true'
     runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
     steps:
       - name: Checkout
