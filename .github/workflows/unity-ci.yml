@@ -107,7 +107,7 @@ jobs:
         with:
           targetPlatform: StandaloneWindows64
           unityVersion: 6000.3.10f1
-          containerRegistryImageVersion: 3.2.1
+          containerRegistryImageVersion: 3
           projectPath: .
           buildMethod: CIBuildRunner.BuildWindows64WithSmoke
           customParameters: -buildOutput Builds/Windows/MistMaze.exe
